@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: cloudcost
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: VITE_SUPPORT_EMAIL
+        sync: false

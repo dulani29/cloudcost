@@ -1,0 +1,53 @@
+name: CI/CD
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci && npm test
+        working-directory: backend
+      - run: npm ci && npm run build
+        working-directory: frontend
+
+  docker:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    services:
+      mongo:
+        image: mongo:8
+        ports: ["27017:27017"]
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t cloudcost:ci .
+      - name: Smoke test against a real MongoDB
+        run: |
+          docker run -d --name app --network host \
+            -e MONGODB_URI=mongodb://127.0.0.1:27017/cloudcost \
+            -e JWT_SECRET=ci-only-secret-0123456789-0123456789 cloudcost:ci
+          curl --retry 20 --retry-delay 2 --retry-all-errors -fsS http://127.0.0.1:4000/api/health
+          TOKEN=$(curl -fsS http://127.0.0.1:4000/api/auth/register -H 'Content-Type: application/json' \
+            -d '{"name":"CI","email":"ci@example.com","password":"ci-password"}' | jq -r .token)
+          curl -fsS http://127.0.0.1:4000/api/estimates -H "Authorization: Bearer $TOKEN" \
+            -H 'Content-Type: application/json' -d '{"name":"smoke","provider":"aws"}'
+          curl -fsS http://127.0.0.1:4000/api/summary -H "Authorization: Bearer $TOKEN" | jq -e '.count == 1'
+      - if: failure()
+        run: docker logs app
+      - name: Publish image to GitHub Container Registry
+        if: github.event_name == 'push'
+        run: |
+          IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+          docker tag cloudcost:ci $IMAGE:latest
+          docker tag cloudcost:ci $IMAGE:${GITHUB_SHA}
+          docker push --all-tags $IMAGE
