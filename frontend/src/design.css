@@ -91,3 +91,6 @@ body.light{background:#f0f2ff;color:#151a45;--muted:#545d86;--line:#d3d8f5}
 .light .period-switch button.active{color:#fff}.light .tip-banner{color:#fff}.light .saved-cost{color:#fff}.light .form-error{color:#b4233c}
 .light .landing{background:#f0f2ff;color:#151a45}.light .hero-art{background:#0d1340;border-radius:28px}
 .light .avatar{color:#fff}.light .nav-bottom{border-color:#d9ddf7}
+
+/* Lighthouse: keep the hero space reserved while it renders */
+.landing-main{flex:1;display:flex;flex-direction:column}.hero-art svg{aspect-ratio:560/430;height:auto;display:block}

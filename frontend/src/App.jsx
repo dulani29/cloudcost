@@ -1,20 +1,19 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import {
   Activity, ArrowDownRight, ArrowRight, BarChart3, Bell, Bookmark, Calculator, BookOpen, Mail, MessageCircle,
   Check, CheckCircle2, ChevronDown, CircleHelp, Cloud, Copy, Cpu, Database,
   ArrowLeftRight, LogOut, PiggyBank, Play, DollarSign, Eye, Gauge, Globe2, HardDrive, Home, Leaf, Lightbulb, Menu,
   Plus, RefreshCw, Scale, Settings, ShieldCheck, Sparkles, Trash2, X, Zap
 } from "lucide-react";
-import {
-  Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer,
-  Tooltip, XAxis, YAxis
-} from "recharts";
 
 import awsSvg from "devicon/icons/amazonwebservices/amazonwebservices-original.svg?raw";
 import azureLogo from "devicon/icons/azure/azure-original.svg";
 import gcpLogo from "devicon/icons/googlecloud/googlecloud-original.svg";
 import { api, currencies, store, useSettings, SettingsProvider, SUPPORT_EMAIL } from "./lib.jsx";
 import { HeroArt, Mascot, CalcArt } from "./art.jsx";
+
+// The chart library is large, so it loads only when the dashboard is opened.
+const DonutChart = lazy(() => import("./DonutChart.jsx"));
 
 const awsLogo = `data:image/svg+xml;utf8,${encodeURIComponent(awsSvg.replace(/#252f3e/gi, "#ffffff"))}`;
 const logos = { aws: awsLogo, azure: azureLogo, gcp: gcpLogo };
@@ -54,7 +53,7 @@ function Dashboard({ setPage, user }) {
     {error && <p className="form-error" role="alert">{error}</p>}
     <div className="metrics-grid two"><Metric icon={Cloud} label="Estimated Monthly Cost" value={shown(total)} note={summary && `${summary.count} saved ${summary.count === 1 ? "estimate" : "estimates"}`} tone="purple"/><Metric icon={PiggyBank} label="Potential Savings" value={shown(summary?.potentialSavings)} note="vs cheapest provider, same size" tone="blue"/></div>
     <div className="dashboard-grid">
-      <section className="panel cost-panel"><div className="panel-heading"><h3>Cost Breakdown</h3><span className="select-like">Saved estimates</span></div>{summary?.count === 0 ? <div className="empty-state"><p>Save an estimate to see your breakdown.</p></div> : <div className="pie-layout"><div className="donut-wrap"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={pie} dataKey="value" innerRadius="72%" outerRadius="100%" startAngle={90} endAngle={-270} stroke="none">{pie.map(p => <Cell key={p.name} fill={p.color}/>)}</Pie><Tooltip formatter={v => money(v)}/></PieChart></ResponsiveContainer><div className="donut-center"><b>{shown(total)}</b><span>/ month</span></div></div><div className="legend">{pie.map(p => <div key={p.name}><i style={{ background: p.color }}/><span><b>{p.name}</b><small>{money(p.value)} ({p.pct}%)</small></span></div>)}</div></div>}</section>
+      <section className="panel cost-panel"><div className="panel-heading"><h3>Cost Breakdown</h3><span className="select-like">Saved estimates</span></div>{summary?.count === 0 ? <div className="empty-state"><p>Save an estimate to see your breakdown.</p></div> : <div className="pie-layout"><div className="donut-wrap"><Suspense fallback={null}><DonutChart data={pie} format={money}/></Suspense><div className="donut-center"><b>{shown(total)}</b><span>/ month</span></div></div><div className="legend">{pie.map(p => <div key={p.name}><i style={{ background: p.color }}/><span><b>{p.name}</b><small>{money(p.value)} ({p.pct}%)</small></span></div>)}</div></div>}</section>
       <section className="panel quick-panel"><h3>Quick Actions</h3><button className="quick-action" onClick={() => setPage("calculator")}><Calculator/>New Calculation</button><button className="quick-action" onClick={() => setPage("compare")}><Scale/>Compare Providers</button><button className="quick-action" onClick={() => setPage("saved")}><Bookmark/>View Saved Estimates</button></section>
       {tips && <section className="tip-banner"><Lightbulb className="tip-bulb"/><p><b>Tip:</b> Stop development instances outside working hours to reduce compute costs.</p><Mascot/></section>}
     </div></>;
@@ -185,8 +184,8 @@ function Landing({ go }) {
   const { theme, setTheme } = useSettings();
   return <div className="landing">
     <nav className="landing-nav"><Brand large/><div className="landing-links"><button className="active">Home</button><button onClick={() => go("calculator")}>Calculator</button><button onClick={() => go("compare")}>Compare</button><button onClick={() => go("saved")}>Saved</button></div><div className="landing-actions"><button className="theme-toggle" onClick={() => setTheme(theme === "light" ? "dark" : "light")} aria-label="Toggle light theme" aria-pressed={theme === "light"}><i/></button><button className="primary-button" onClick={() => go("dashboard")}>Get Started <ArrowRight size={16}/></button></div></nav>
-    <section className="landing-hero"><div className="hero-copy"><h1>Plan Smarter.<br/>Spend <em>Better.</em></h1><p>CloudCost helps you estimate and compare cloud costs across AWS, Azure and Google Cloud — so you can build without breaking the bank.</p><div className="hero-buttons"><button className="primary-button" onClick={() => go("calculator")}>Start Calculating <ArrowRight size={18}/></button><button className="outline-button" onClick={() => go("about")}><Play size={15} fill="currentColor"/> Learn More</button></div></div><div className="hero-art"><HeroArt logos={logos}/></div></section>
-    <section className="landing-features"><div><Zap fill="currentColor"/><b>Real-Time<br/>Estimates</b></div><div><Scale/><b>Compare Providers</b></div><div><BarChart3/><b>Detailed Breakdown</b></div><div><ShieldCheck/><b>Cost Optimization Tips</b></div></section>
+    <main className="landing-main"><section className="landing-hero"><div className="hero-copy"><h1>Plan Smarter.<br/>Spend <em>Better.</em></h1><p>CloudCost helps you estimate and compare cloud costs across AWS, Azure and Google Cloud — so you can build without breaking the bank.</p><div className="hero-buttons"><button className="primary-button" onClick={() => go("calculator")}>Start Calculating <ArrowRight size={18}/></button><button className="outline-button" onClick={() => go("about")}><Play size={15} fill="currentColor"/> Learn More</button></div></div><div className="hero-art"><HeroArt logos={logos}/></div></section>
+    <section className="landing-features"><div><Zap fill="currentColor"/><b>Real-Time<br/>Estimates</b></div><div><Scale/><b>Compare Providers</b></div><div><BarChart3/><b>Detailed Breakdown</b></div><div><ShieldCheck/><b>Cost Optimization Tips</b></div></section></main>
   </div>;
 }
 function AuthPage({ onAuth, back }) {
@@ -201,7 +200,7 @@ function AuthPage({ onAuth, back }) {
     try { onAuth(await api(`/auth/${mode}`, { method: "POST", body: JSON.stringify(form) })); }
     catch (e) { setError(e.message); setBusy(false); }
   }
-  return <div className="auth-page"><form className="panel auth-card" onSubmit={submit}>
+  return <main className="auth-page"><form className="panel auth-card" onSubmit={submit}>
     <Brand large onClick={back}/><h1>{signup ? "Create your account" : "Welcome back"}</h1>
     {signup && <label>Name<input autoComplete="name" maxLength="60" {...field("name")}/></label>}
     <label>Email<input type="email" autoComplete="email" {...field("email")}/></label>
@@ -209,7 +208,7 @@ function AuthPage({ onAuth, back }) {
     {error && <p className="form-error" role="alert">{error}</p>}
     <button className="primary-button full" disabled={busy}>{busy ? "Please wait…" : signup ? "Sign up" : "Sign in"}</button>
     <button type="button" className="link-button" onClick={() => { setMode(signup ? "login" : "register"); setError(""); }}>{signup ? "Already have an account? Sign in" : "New here? Create an account"}</button>
-  </form></div>;
+  </form></main>;
 }
 function Shell() {
   const [page, setPage] = useState("landing");
