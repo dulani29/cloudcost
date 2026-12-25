@@ -24,26 +24,44 @@ UptimeRobot HTTP(s) monitor on `https://cloudcost-t2qy.onrender.com/api/health`,
 This checks that the server responds, not the database.
 
 ## Evidence
-| Item | Screenshot / date |
-|---|---|
-| Green CI run and Render deploy | 2026-12-25, commit 7d026bd |
-| Green backup run | 2026-12-25 |
-| Test restore | Not tested yet |
-| Test alert email | 2026-12-25, UptimeRobot test notification |
 
-## Screenshots
+| # | Requirement | Result | Proof |
+|:-:|---|---|:-:|
+| 1 | Automatic deploy | ✅ Deployed from `main` (commit `7d026bd`) | [View](#1-deployments) |
+| 2 | CI checks | ✅ Passed | [View](#2-workflow-runs) |
+| 3 | Scheduled backup | ✅ Manual test run passed, 1 artifact | [View](#3-backup-run) |
+| 4 | Uptime monitor | ✅ Active, checked every 5 minutes | [View](#4-uptime-monitor) |
+| 5 | Alert email | ✅ Test notification received | [View](#5-alert-email) |
+| 6 | Test restore | ⏳ Not tested yet | – |
 
-### Deployments
-![Deployments](evidence/1-deployments.png)
+_Recorded on 2026-12-25._
 
-### Workflow runs
-![Workflow runs](evidence/2-workflow-runs.png)
+### 1. Deployments
 
-### Backup run
-![Backup run](evidence/3-backup.png)
+<p align="center">
+  <img src="evidence/1-deployments.png" alt="Deployments" width="800">
+</p>
 
-### Uptime monitor
-![Uptime monitor](evidence/4-monitor.png)
+### 2. Workflow runs
 
-### Alert email
-![Alert email](evidence/5-alert-email.png)
+<p align="center">
+  <img src="evidence/2-workflow-runs.png" alt="Workflow runs" width="800">
+</p>
+
+### 3. Backup run
+
+<p align="center">
+  <img src="evidence/3-backup.png" alt="Backup run" width="500">
+</p>
+
+### 4. Uptime monitor
+
+<p align="center">
+  <img src="evidence/4-monitor.png" alt="Uptime monitor" width="500">
+</p>
+
+### 5. Alert email
+
+<p align="center">
+  <img src="evidence/5-alert-email.png" alt="Alert email" width="420">
+</p>
