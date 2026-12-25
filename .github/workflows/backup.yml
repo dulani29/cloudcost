@@ -1,0 +1,27 @@
+name: Backup
+on:
+  schedule:
+    - cron: "0 20 * * *"   # daily 20:00 UTC = 01:30 Sri Lanka
+  workflow_dispatch:
+permissions: {}
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    env:
+      MONGODB_URI: ${{ secrets.BACKUP_MONGODB_URI }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: Check secrets
+        run: test -n "$MONGODB_URI" && test -n "$BACKUP_PASSPHRASE"
+      - name: Dump and encrypt
+        run: |
+          set -o pipefail
+          docker run --rm -e MONGODB_URI mongo:8 sh -c 'mongodump --uri="$MONGODB_URI" --archive --gzip' \
+            | gpg --batch --pinentry-mode loopback --passphrase-fd 3 --symmetric --cipher-algo AES256 \
+                  -o backup.archive.gz.gpg 3<<<"$BACKUP_PASSPHRASE"
+          test -s backup.archive.gz.gpg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mongo-backup-${{ github.run_id }}
+          path: backup.archive.gz.gpg
+          retention-days: 30
